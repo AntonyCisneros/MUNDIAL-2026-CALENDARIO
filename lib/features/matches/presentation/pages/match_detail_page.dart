@@ -1,226 +1,56 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:api_mundial/core/errors/failure.dart';
-import 'package:api_mundial/features/matches/domain/entities/match_entity.dart';
-import 'package:api_mundial/features/matches/domain/repositories/matches_repository.dart';
-import 'package:api_mundial/features/matches/presentation/pages/team_detail_page.dart';
+import 'package:api_mundial/features/matches/domain/entities/entities.dart';
 
-class MatchDetailPage extends StatefulWidget {
-  final int matchId;
-  final MatchesRepository repository;
+class MatchDetailPage extends StatelessWidget {
+  final MatchE match; final List<TeamE> teams; final List<StadiumE> stadiums;
+  const MatchDetailPage({super.key, required this.match, required this.teams, required this.stadiums});
 
-  const MatchDetailPage({super.key, required this.matchId, required this.repository});
+  TeamE? _t(String id) { try { return teams.firstWhere((t) => t.id == id); } catch (_) { return null; } }
+  StadiumE? _s(String? id) { if (id == null) return null; try { return stadiums.firstWhere((s) => s.id == id); } catch (_) { return null; } }
 
-  @override
-  State<MatchDetailPage> createState() => _MatchDetailPageState();
-}
-
-class _MatchDetailPageState extends State<MatchDetailPage> {
-  late Future<(MatchEntity?, Failure?)> _future;
-
-  @override
-  void initState() {
-    super.initState();
-    _future = widget.repository.getMatchById(widget.matchId);
+  @override Widget build(BuildContext c) {
+    final t = Theme.of(c); final ht = _t(match.homeId); final at = _t(match.awayId); final st = _s(match.stadiumId);
+    return Scaffold(backgroundColor: t.colorScheme.surfaceContainerLowest, appBar: AppBar(title: const Text('Detalle'), backgroundColor: t.colorScheme.surfaceContainerLowest, surfaceTintColor: Colors.transparent, iconTheme: IconThemeData(color: t.colorScheme.primary)), body: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(24, 8, 24, 24), child: Column(children: [
+      _info(t), const SizedBox(height: 16), _sb(t, ht, at), const SizedBox(height: 12), _details(t, st),
+      if (match.homeScorers.isNotEmpty || match.awayScorers.isNotEmpty) ...[const SizedBox(height: 12), _goals(t)],
+      const SizedBox(height: 32),
+    ])));
   }
 
-  void _navigateToTeam(int? teamId) {
-    if (teamId == null) return;
-    Navigator.push(context, MaterialPageRoute(builder: (_) => TeamDetailPage(teamId: teamId, repository: widget.repository)));
-  }
+  Widget _info(ThemeData t) => Container(width: double.infinity, padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10), decoration: BoxDecoration(color: t.colorScheme.surfaceContainerLow, borderRadius: BorderRadius.circular(12)), child: Text(match.roundDisplay, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: t.colorScheme.onSurfaceVariant, letterSpacing: 1)));
 
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+  Widget _sb(ThemeData t, TeamE? ht, TeamE? at) => Container(padding: const EdgeInsets.all(24), decoration: BoxDecoration(color: t.colorScheme.surfaceContainerLowest, borderRadius: BorderRadius.circular(12), border: Border.all(color: match.isLive ? t.colorScheme.primary : t.colorScheme.outlineVariant)), child: Row(children: [
+    Expanded(child: _tc(match.home, match.homeAbbr, ht?.flag, t)),
+    SizedBox(width: 100, child: Column(children: [Text(match.scoreDisplay, style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w700, letterSpacing: -2)), const SizedBox(height: 6), Text(match.statusDisplay, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: match.isLive ? t.colorScheme.error : t.colorScheme.onSurfaceVariant))])),
+    Expanded(child: _tc(match.away, match.awayAbbr, at?.flag, t)),
+  ]));
 
-    return Scaffold(
-      backgroundColor: theme.colorScheme.surfaceContainerLowest,
-      appBar: AppBar(title: const Text('Detalle'), backgroundColor: theme.colorScheme.surfaceContainerLowest, surfaceTintColor: Colors.transparent, iconTheme: IconThemeData(color: theme.colorScheme.primary)),
-      body: FutureBuilder<(MatchEntity?, Failure?)>(
-        future: _future,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
-          if (snapshot.hasError) return _buildError(UnknownFailure(message: snapshot.error.toString()));
-          final result = snapshot.data;
-          if (result == null) return _buildError(const UnknownFailure(message: 'Error inesperado'));
-          final (match, failure) = result;
-          if (failure != null) return _buildError(failure);
-          if (match == null) return _buildError(const UnknownFailure(message: 'Partido no encontrado'));
-          return _buildContent(match);
-        },
-      ),
-    );
-  }
+  Widget _tc(String n, String a, String? flag, ThemeData t) => Column(children: [Container(width: 64, height: 64, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: t.colorScheme.outlineVariant), color: Colors.white), clipBehavior: Clip.antiAlias, child: flag != null ? Padding(padding: const EdgeInsets.all(4), child: Image.network(flag, errorBuilder: (c, o, s) => Center(child: Text(a, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: t.colorScheme.onSurfaceVariant))))) : Center(child: Text(a, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: t.colorScheme.onSurfaceVariant)))), const SizedBox(height: 8), Text(n, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500), maxLines: 2, overflow: TextOverflow.ellipsis)]);
 
-  Widget _buildContent(MatchEntity match) {
-    final theme = Theme.of(context);
-    final isLive = match.isLive;
-    final isFinished = match.hasStarted && !match.isLive;
+  Widget _details(ThemeData t, StadiumE? st) => Container(padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: t.colorScheme.surfaceContainerLowest, borderRadius: BorderRadius.circular(12), border: Border.all(color: t.colorScheme.outlineVariant)), child: Column(children: [
+    _ti(Icons.calendar_today_outlined, 'Fecha', DateFormat('EEEE, d MMMM yyyy', 'es').format(match.date), t),
+    _ti(Icons.schedule_outlined, 'Hora', match.timeDisplay, t),
+    _ti(Icons.emoji_events_outlined, 'Fase', match.roundDisplay, t),
+    if (st != null) _ti(Icons.stadium_outlined, 'Estadio', '${st.name}, ${st.city}', t),
+  ]));
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-      child: Column(
-        children: [
-          if (match.group != null || match.venue != null)
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerLow,
-                borderRadius: BorderRadius.circular(12),
-                border: isLive ? Border.all(color: theme.colorScheme.primary) : null,
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  if (match.group != null) Text(_formatGroup(match.group!).toUpperCase(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: theme.colorScheme.onSurfaceVariant, letterSpacing: 1)),
-                  if (match.venue != null) Flexible(child: Text(match.venue!, style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant), overflow: TextOverflow.ellipsis)),
-                ],
-              ),
-            ),
-          const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.surfaceContainerLowest,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: isLive ? theme.colorScheme.primary : theme.colorScheme.outlineVariant),
-            ),
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    Expanded(child: _TeamColumn(name: match.homeTeam, tla: match.homeTeamTla, logo: match.homeTeamLogo, onTap: () => _navigateToTeam(match.homeTeamId))),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      child: Column(
-                        children: [
-                          Text(match.scoreDisplay, style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w700, letterSpacing: -2)),
-                          if (isLive)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 8),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                decoration: BoxDecoration(color: theme.colorScheme.errorContainer, borderRadius: BorderRadius.circular(8)),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Container(width: 4, height: 4, decoration: const BoxDecoration(color: Color(0xFFBA1A1A), shape: BoxShape.circle)),
-                                    const SizedBox(width: 4),
-                                    Text(match.statusDisplay, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xFF93000A))),
-                                  ],
-                                ),
-                              ),
-                            )
-                          else
-                            Padding(
-                              padding: const EdgeInsets.only(top: 8),
-                              child: Text(isFinished ? 'FINALIZADO' : DateFormat('HH:mm').format(match.dateTime.toLocal()), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: theme.colorScheme.onSurfaceVariant, letterSpacing: 0.5)),
-                            ),
-                        ],
-                      ),
-                    ),
-                    Expanded(child: _TeamColumn(name: match.awayTeam, tla: match.awayTeamTla, logo: match.awayTeamLogo, onTap: () => _navigateToTeam(match.awayTeamId))),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.surfaceContainerLowest,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: theme.colorScheme.outlineVariant),
-            ),
-            child: Column(
-              children: [
-                _InfoTile(Icons.calendar_today_outlined, 'Fecha', DateFormat('EEEE, d MMMM yyyy', 'es').format(match.dateTime.toLocal())),
-                _InfoTile(Icons.schedule_outlined, 'Hora local', DateFormat('HH:mm').format(match.dateTime.toLocal())),
-                if (match.venue != null) _InfoTile(Icons.stadium_outlined, 'Estadio', match.venue!),
-                if (match.stage != null) _InfoTile(Icons.emoji_events_outlined, 'Fase', _formatGroup(match.stage!)),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _goals(ThemeData t) => Container(width: double.infinity, padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: t.colorScheme.surfaceContainerLowest, borderRadius: BorderRadius.circular(12), border: Border.all(color: t.colorScheme.outlineVariant)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Row(children: [Icon(Icons.sports_soccer, size: 20, color: const Color(0xFF2E7D32)), const SizedBox(width: 8), Text('Goles', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: t.colorScheme.onSurface))]),
+    const SizedBox(height: 12),
+    if (match.homeScorers.isNotEmpty) ...[Text(match.home, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: t.colorScheme.onSurfaceVariant)), const SizedBox(height: 8), ...match.homeScorers.map((s) => _gr(s, t))],
+    if (match.awayScorers.isNotEmpty) ...[const SizedBox(height: 12), Text(match.away, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: t.colorScheme.onSurfaceVariant)), const SizedBox(height: 8), ...match.awayScorers.map((s) => _gr(s, t))],
+  ]));
 
-  Widget _buildError(Failure failure) {
-    String msg;
-    switch (failure) {
-      case NetworkFailure(): msg = 'Error de red'; break;
-      case TimeoutFailure(): msg = 'Tiempo agotado'; break;
-      case ApiKeyFailure(): msg = 'API Key invlida'; break;
-      case ServerFailure(): msg = 'Error del servidor (${failure.statusCode ?? "N/A"})'; break;
-      case UnknownFailure(): msg = failure.message; break;
-    }
-    return Center(child: Text(msg, style: TextStyle(color: Theme.of(context).colorScheme.error)));
-  }
+  Widget _gr(ScorerE s, ThemeData t) => Padding(padding: const EdgeInsets.only(bottom: 6), child: Row(children: [SizedBox(width: 36, child: Text(s.minute, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: t.colorScheme.onSurfaceVariant))), Icon(Icons.sports_soccer, size: 14, color: const Color(0xFF2E7D32)), const SizedBox(width: 8), Expanded(child: Text(s.player, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)))]));
 
-  String _formatGroup(String text) {
-    if (text.startsWith('GROUP_')) return 'Grupo ${text.substring(6).replaceAll('_', ' ')}';
-    return text.replaceAll('_', ' ');
-  }
-}
-
-class _TeamColumn extends StatelessWidget {
-  final String name;
-  final String? tla;
-  final String? logo;
-  final VoidCallback onTap;
-
-  const _TeamColumn({required this.name, this.tla, this.logo, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return GestureDetector(
-      onTap: onTap,
-      child: Column(
-        children: [
-          Container(
-            width: 64, height: 64,
-            decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: theme.colorScheme.outlineVariant), color: Colors.white),
-            clipBehavior: Clip.antiAlias,
-            child: logo != null ? Padding(padding: const EdgeInsets.all(2), child: Image.network(logo!, fit: BoxFit.cover, errorBuilder: (_, e, s) => Icon(Icons.shield, size: 28, color: theme.colorScheme.onSurfaceVariant))) : Icon(Icons.shield, size: 28, color: theme.colorScheme.onSurfaceVariant),
-          ),
-          const SizedBox(height: 8),
-          Text(name, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500), maxLines: 2, overflow: TextOverflow.ellipsis),
-          if (tla != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Text(tla!, textAlign: TextAlign.center, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: theme.colorScheme.onSurfaceVariant, letterSpacing: 0.5)),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _InfoTile extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String value;
-
-  const _InfoTile(this.icon, this.label, this.value);
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        children: [
-          Icon(icon, size: 18, color: theme.colorScheme.onSurfaceVariant),
-          const SizedBox(width: 16),
-          Text(label, style: TextStyle(fontSize: 14, color: theme.colorScheme.onSurfaceVariant)),
-          const Spacer(),
-          Text(value, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: theme.colorScheme.onSurface)),
-        ],
-      ),
-    );
-  }
+  Widget _ti(IconData ic, String l, String v, ThemeData t) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 8),
+    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      SizedBox(width: 18, child: Icon(ic, size: 18, color: t.colorScheme.onSurfaceVariant)),
+      const SizedBox(width: 16),
+      SizedBox(width: 80, child: Text(l, style: TextStyle(fontSize: 14, color: t.colorScheme.onSurfaceVariant))),
+      Expanded(child: Text(v, textAlign: TextAlign.right, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: t.colorScheme.onSurface), maxLines: 2, overflow: TextOverflow.ellipsis)),
+    ]),
+  );
 }

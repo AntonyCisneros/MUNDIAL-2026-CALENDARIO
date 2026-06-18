@@ -3,43 +3,47 @@ import 'package:flutter/material.dart';
 class AppTheme {
   AppTheme._();
 
-  static const Color primary = Color(0xFF000000);
-  static const Color primaryContainer = Color(0xFF151B29);
-  static const Color onPrimaryContainer = Color(0xFF7E8395);
-  static const Color primaryFixed = Color(0xFFDDE2F6);
-  static const Color onPrimaryFixed = Color(0xFF151B29);
+  static const Color primary = Color(0xFF1A1A2E);
   static const Color onPrimary = Color(0xFFFFFFFF);
-  static const Color surfaceTint = Color(0xFF585E6F);
-  static const Color inversePrimary = Color(0xFFC1C6D9);
+  static const Color primaryContainer = Color(0xFFE8EAF6);
+  static const Color onPrimaryContainer = Color(0xFF1A1A2E);
+  static const Color primaryFixed = Color(0xFFE8EAF6);
+  static const Color onPrimaryFixed = Color(0xFF1A1A2E);
 
-  static const Color background = Color(0xFFF9F9FF);
-  static const Color surface = Color(0xFFF9F9FF);
+  static const Color surfaceTint = Color(0xFF5C6BC0);
+  static const Color inversePrimary = Color(0xFFB0BEC5);
+
+  static const Color background = Color(0xFFF5F6FA);
+  static const Color surface = Color(0xFFF5F6FA);
   static const Color surfaceContainerLowest = Color(0xFFFFFFFF);
-  static const Color surfaceContainerLow = Color(0xFFF0F3FF);
-  static const Color surfaceContainer = Color(0xFFE7EEFE);
-  static const Color surfaceContainerHigh = Color(0xFFE2E8F8);
-  static const Color surfaceContainerHighest = Color(0xFFDCE2F3);
-  static const Color surfaceDim = Color(0xFFD3DAEA);
-  static const Color surfaceBright = Color(0xFFF9F9FF);
+  static const Color surfaceContainerLow = Color(0xFFF0F2F8);
+  static const Color surfaceContainer = Color(0xFFEAECF4);
+  static const Color surfaceContainerHigh = Color(0xFFE4E6F0);
+  static const Color surfaceContainerHighest = Color(0xFFDEE0EC);
+  static const Color surfaceDim = Color(0xFFD8DAE6);
+  static const Color surfaceBright = Color(0xFFF5F6FA);
 
-  static const Color onSurface = Color(0xFF151C27);
-  static const Color onSurfaceVariant = Color(0xFF45464C);
-  static const Color onBackground = Color(0xFF151C27);
+  static const Color onSurface = Color(0xFF1C1B1F);
+  static const Color onSurfaceVariant = Color(0xFF49454F);
+  static const Color onBackground = Color(0xFF1C1B1F);
 
-  static const Color outline = Color(0xFF76777D);
-  static const Color outlineVariant = Color(0xFFC6C6CC);
+  static const Color outline = Color(0xFF79747E);
+  static const Color outlineVariant = Color(0xFFCAC4D0);
 
-  static const Color secondary = Color(0xFF715B29);
+  static const Color secondary = Color(0xFF5C6BC0);
   static const Color onSecondary = Color(0xFFFFFFFF);
-  static const Color secondaryContainer = Color(0xFFFEDFA0);
-  static const Color onSecondaryContainer = Color(0xFF78612E);
-  static const Color secondaryFixed = Color(0xFFFEDFA0);
-  static const Color onSecondaryFixed = Color(0xFF251A00);
+  static const Color secondaryContainer = Color(0xFFE8EAF6);
+  static const Color onSecondaryContainer = Color(0xFF1A1A2E);
+  static const Color secondaryFixed = Color(0xFFE8EAF6);
+  static const Color onSecondaryFixed = Color(0xFF1A1A2E);
 
   static const Color error = Color(0xFFBA1A1A);
   static const Color onError = Color(0xFFFFFFFF);
   static const Color errorContainer = Color(0xFFFFDAD6);
   static const Color onErrorContainer = Color(0xFF93000A);
+
+  static const Color accent = Color(0xFF2E7D32);
+  static const Color accentContainer = Color(0xFFE8F5E9);
 
   static ThemeData get lightTheme {
     final scheme = ColorScheme(
@@ -70,10 +74,10 @@ class AppTheme {
       onSurfaceVariant: onSurfaceVariant,
       outline: outline,
       outlineVariant: outlineVariant,
-      inverseSurface: Color(0xFF2A313D),
-      onInverseSurface: Color(0xFFEBF1FF),
+      inverseSurface: Color(0xFF313033),
+      onInverseSurface: Color(0xFFF4EFF4),
       inversePrimary: inversePrimary,
-      shadow: Colors.black.withValues(alpha: 0.1),
+      shadow: Colors.black.withAlpha(18),
       scrim: Colors.black,
     );
 
@@ -86,68 +90,30 @@ class AppTheme {
       appBarTheme: const AppBarTheme(
         centerTitle: false,
         elevation: 0,
-        scrolledUnderElevation: 1,
-        backgroundColor: surface,
+        scrolledUnderElevation: 0,
+        backgroundColor: surfaceContainerLowest,
         foregroundColor: onSurface,
         surfaceTintColor: Colors.transparent,
-        titleTextStyle: TextStyle(
-          color: onSurface,
-          fontSize: 20,
-          fontWeight: FontWeight.w600,
-          letterSpacing: -0.5,
-        ),
+        titleTextStyle: TextStyle(color: onSurface, fontSize: 20, fontWeight: FontWeight.w600, letterSpacing: -0.5),
       ),
 
-      cardTheme: CardThemeData(
-        elevation: 0,
-        color: surfaceContainerLowest,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: BorderSide(color: outlineVariant),
-        ),
-        margin: EdgeInsets.zero,
-      ),
+      cardTheme: CardThemeData(elevation: 0, color: surfaceContainerLowest, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)), margin: EdgeInsets.zero),
 
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
         backgroundColor: surfaceContainerLowest,
         selectedItemColor: primary,
         unselectedItemColor: onSurfaceVariant,
         type: BottomNavigationBarType.fixed,
-        elevation: 2,
-        selectedLabelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 0.5),
-        unselectedLabelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, letterSpacing: 0.5),
+        elevation: 0,
+        selectedLabelStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.3),
+        unselectedLabelStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500, letterSpacing: 0.3),
       ),
 
-      elevatedButtonTheme: ElevatedButtonThemeData(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: primary,
-          foregroundColor: onPrimary,
-          elevation: 0,
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        ),
-      ),
-
-      filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          backgroundColor: primary,
-          foregroundColor: onPrimary,
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        ),
-      ),
-
-      dividerTheme: DividerThemeData(color: outlineVariant, thickness: 1, space: 1),
-
-      progressIndicatorTheme: const ProgressIndicatorThemeData(
-        color: primary,
-        circularTrackColor: Color(0xFFE2E8F8),
-      ),
-
-      dialogTheme: DialogThemeData(
-        backgroundColor: surfaceContainerLowest,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(style: ElevatedButton.styleFrom(backgroundColor: primary, foregroundColor: onPrimary, elevation: 0, padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)))),
+      filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(backgroundColor: primary, foregroundColor: onPrimary, padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)))),
+      dividerTheme: DividerThemeData(color: outlineVariant, thickness: 0.5, space: 0.5),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(color: primary, circularTrackColor: Color(0xFFE8EAF6)),
+      dialogTheme: DialogThemeData(backgroundColor: surfaceContainerLowest, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))),
     );
   }
 }

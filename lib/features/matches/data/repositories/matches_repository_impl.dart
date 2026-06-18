@@ -1,84 +1,17 @@
 import 'package:dio/dio.dart';
-import 'package:intl/intl.dart';
 import 'package:api_mundial/core/errors/failure.dart';
 import 'package:api_mundial/features/matches/data/datasources/matches_remote_datasource.dart';
-import 'package:api_mundial/features/matches/domain/entities/match_entity.dart';
-import 'package:api_mundial/features/matches/domain/entities/team_entity.dart';
+import 'package:api_mundial/features/matches/domain/entities/entities.dart';
 import 'package:api_mundial/features/matches/domain/repositories/matches_repository.dart';
 
-final class MatchesRepositoryImpl implements MatchesRepository {
-  final MatchesRemoteDatasource _datasource;
+final class MatchesRepoImpl implements MatchesRepo {
+  final RemoteDs _d; MatchesRepoImpl({required RemoteDs d}) : _d = d;
 
-  MatchesRepositoryImpl({required MatchesRemoteDatasource datasource})
-    : _datasource = datasource;
+  @override Future<(List<MatchE>?, Failure?)> getMatches() async { try { return (await _d.getMatches(), null); } on DioException catch(e) { return (null, _map(e)); } catch(e) { return (null, UnknownFailure(message:e.toString())); } }
+  @override Future<(List<TeamE>?, Failure?)> getTeams() async { try { return (await _d.getTeams(), null); } on DioException catch(e) { return (null, _map(e)); } catch(e) { return (null, UnknownFailure(message:e.toString())); } }
+  @override Future<(List<GroupE>?, Failure?)> getGroups() async { try { return (await _d.getGroups(), null); } on DioException catch(e) { return (null, _map(e)); } catch(e) { return (null, UnknownFailure(message:e.toString())); } }
+  @override Future<(List<StadiumE>?, Failure?)> getStadiums() async { try { return (await _d.getStadiums(), null); } on DioException catch(e) { return (null, _map(e)); } catch(e) { return (null, UnknownFailure(message:e.toString())); } }
+  @override Future<(List<SquadE>?, Failure?)> getSquads() async { try { return (await _d.getSquads(), null); } on DioException catch(e) { return (null, _map(e)); } catch(e) { return (null, UnknownFailure(message:e.toString())); } }
 
-  @override
-  Future<(List<MatchEntity>?, Failure?)> getMatchesByDate(DateTime date) async {
-    try {
-      final dateStr = DateFormat('yyyy-MM-dd').format(date);
-      final models = await _datasource.getFixturesByDate(dateStr);
-      final entities = models.map((m) => m.toEntity()).toList();
-      return (entities, null);
-    } on DioException catch (e) {
-      return (null, _mapDioException(e));
-    } catch (e) {
-      return (null, UnknownFailure(message: e.toString()));
-    }
-  }
-
-  @override
-  Future<(MatchEntity?, Failure?)> getMatchById(int id) async {
-    try {
-      final model = await _datasource.getFixtureById(id);
-      return (model.toEntity(), null);
-    } on DioException catch (e) {
-      return (null, _mapDioException(e));
-    } catch (e) {
-      return (null, UnknownFailure(message: e.toString()));
-    }
-  }
-
-  @override
-  Future<(TeamEntity?, Failure?)> getTeamById(int id) async {
-    try {
-      final model = await _datasource.getTeamById(id);
-      return (model.toEntity(), null);
-    } on DioException catch (e) {
-      return (null, _mapDioException(e));
-    } catch (e) {
-      return (null, UnknownFailure(message: e.toString()));
-    }
-  }
-
-  Failure _mapDioException(DioException e) {
-    switch (e.type) {
-      case DioExceptionType.connectionTimeout:
-      case DioExceptionType.sendTimeout:
-      case DioExceptionType.receiveTimeout:
-        return const TimeoutFailure();
-      case DioExceptionType.connectionError:
-        return const NetworkFailure();
-      case DioExceptionType.badResponse:
-        final statusCode = e.response?.statusCode;
-        final data = e.response?.data;
-        String message = 'Error del servidor (status: $statusCode)';
-
-        if (data is Map<String, dynamic> && data.containsKey('message')) {
-          message = data['message'].toString();
-        }
-
-        if (statusCode == 403 || statusCode == 401) {
-          return ApiKeyFailure();
-        }
-        if (statusCode == 429) {
-          return ServerFailure(
-            statusCode: statusCode,
-            message: 'Lmite de peticiones excedido. Espera un minuto.',
-          );
-        }
-        return ServerFailure(statusCode: statusCode, message: message);
-      default:
-        return UnknownFailure(message: e.message ?? 'Error desconocido');
-    }
-  }
+  Failure _map(DioException e) { switch(e.type) { case DioExceptionType.connectionTimeout: case DioExceptionType.sendTimeout: case DioExceptionType.receiveTimeout: return const TimeoutFailure(); case DioExceptionType.connectionError: return const NetworkFailure(); case DioExceptionType.badResponse: final sc=e.response?.statusCode; if(sc==403||sc==401)return const ApiKeyFailure(); if(sc==429)return ServerFailure(statusCode:sc, message:'Limite excedido'); return ServerFailure(statusCode:sc, message:'Error $sc'); default: return UnknownFailure(message:e.message??'Error'); } }
 }

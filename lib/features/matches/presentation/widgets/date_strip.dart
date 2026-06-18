@@ -3,130 +3,40 @@ import 'package:intl/intl.dart';
 import 'package:api_mundial/core/config/api_config.dart';
 
 class DateStrip extends StatefulWidget {
-  final DateTime selectedDate;
-  final ValueChanged<DateTime> onDateSelected;
-
+  final DateTime selectedDate; final ValueChanged<DateTime> onDateSelected;
   const DateStrip({super.key, required this.selectedDate, required this.onDateSelected});
-
-  @override
-  State<DateStrip> createState() => _DateStripState();
+  @override State<DateStrip> createState() => _DateStripState();
 }
 
 class _DateStripState extends State<DateStrip> {
-  final ScrollController _scrollController = ScrollController();
-  late final List<DateTime> _dates;
+  final ScrollController _sc = ScrollController(); late final List<DateTime> _dates;
 
-  @override
-  void initState() {
-    super.initState();
-    _dates = _buildAllTournamentDates();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToSelected());
-  }
+  @override void initState() { super.initState(); _dates = _build(); WidgetsBinding.instance.addPostFrameCallback((_) => _scroll()); }
+  @override void didUpdateWidget(DateStrip o) { super.didUpdateWidget(o); if (!_same(o.selectedDate, widget.selectedDate)) _scroll(); }
+  @override void dispose() { _sc.dispose(); super.dispose(); }
 
-  @override
-  void didUpdateWidget(DateStrip oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (!_isSameDay(oldWidget.selectedDate, widget.selectedDate)) {
-      _scrollToSelected();
-    }
-  }
+  List<DateTime> _build() { final d = <DateTime>[]; for (var x = ApiConfig.start; !x.isAfter(ApiConfig.end); x = x.add(const Duration(days: 1))) { d.add(x); } return d; }
+  void _scroll() { if (!_sc.hasClients) return; final i = _dates.indexWhere((d) => _same(d, widget.selectedDate)); if (i < 0) return; final w = 68.0; final off = (i * w) - (MediaQuery.of(context).size.width / 2) + (w / 2); _sc.animateTo(off.clamp(0.0, _sc.position.maxScrollExtent), duration: const Duration(milliseconds: 300), curve: Curves.easeOut); }
+  bool _same(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
 
-  @override
-  void dispose() {
-    _scrollController.dispose();
-    super.dispose();
-  }
-
-  List<DateTime> _buildAllTournamentDates() {
-    final dates = <DateTime>[];
-    for (var d = ApiConfig.tournamentStart;
-        !d.isAfter(ApiConfig.tournamentEnd);
-        d = d.add(const Duration(days: 1))) {
-      dates.add(d);
-    }
-    return dates;
-  }
-
-  void _scrollToSelected() {
-    if (!_scrollController.hasClients) return;
-    final index = _dates.indexWhere((d) => _isSameDay(d, widget.selectedDate));
-    if (index < 0) return;
-    final itemWidth = 72.0 + 16.0;
-    final offset = (index * itemWidth) - (MediaQuery.of(context).size.width / 2) + (itemWidth / 2);
-    final maxScroll = _scrollController.position.maxScrollExtent;
-    _scrollController.animateTo(
-      offset.clamp(0.0, maxScroll),
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeOut,
-    );
-  }
-
-  bool _isSameDay(DateTime a, DateTime b) {
-    return a.year == b.year && a.month == b.month && a.day == b.day;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return SizedBox(
-      height: 80,
-      child: ListView.builder(
-        controller: _scrollController,
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 24),
-        itemCount: _dates.length,
-        itemBuilder: (context, index) {
-          final date = _dates[index];
-          final selected = _isSameDay(date, widget.selectedDate);
-
-          return Padding(
-            padding: const EdgeInsets.only(right: 16),
-            child: GestureDetector(
-              onTap: () => widget.onDateSelected(date),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                width: 72,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                decoration: BoxDecoration(
-                  color: selected ? theme.colorScheme.primary : theme.colorScheme.surfaceContainerLowest,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: selected ? theme.colorScheme.primary : theme.colorScheme.outlineVariant,
-                  ),
-                  boxShadow: selected
-                      ? [BoxShadow(color: theme.colorScheme.primary.withValues(alpha: 0.15), blurRadius: 4, offset: const Offset(0, 2))]
-                      : null,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      DateFormat('MMM', 'es').format(date).toUpperCase(),
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: selected ? theme.colorScheme.onPrimary.withValues(alpha: 0.9) : theme.colorScheme.onSurfaceVariant,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      date.day.toString(),
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w500,
-                        color: selected ? theme.colorScheme.onPrimary : theme.colorScheme.onSurface,
-                        height: 1.3,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        },
-      ),
-    );
+  @override Widget build(BuildContext c) {
+    final t = Theme.of(c);
+    final today = DateTime.now();
+    return SizedBox(height: 72, child: ListView.builder(controller: _sc, scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 20), itemCount: _dates.length, itemBuilder: (_, i) {
+      final d = _dates[i]; final sel = _same(d, widget.selectedDate); final isToday = _same(d, DateTime(today.year, today.month, today.day));
+      return Padding(padding: const EdgeInsets.only(right: 8), child: GestureDetector(
+        onTap: () => widget.onDateSelected(d),
+        child: AnimatedContainer(duration: const Duration(milliseconds: 200), width: 60, padding: const EdgeInsets.symmetric(vertical: 10), decoration: BoxDecoration(
+          color: sel ? t.colorScheme.primary : t.colorScheme.surfaceContainerLowest,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: sel ? t.colorScheme.primary : isToday ? t.colorScheme.primary.withAlpha(80) : t.colorScheme.outlineVariant.withAlpha(100), width: isToday && !sel ? 1.5 : 1),
+          boxShadow: sel ? [BoxShadow(color: t.colorScheme.primary.withAlpha(30), blurRadius: 6, offset: const Offset(0, 2))] : null,
+        ), child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(DateFormat('MMM', 'es').format(d).toUpperCase(), style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: sel ? t.colorScheme.onPrimary : t.colorScheme.onSurfaceVariant, letterSpacing: 0.5)),
+          const SizedBox(height: 2),
+          Text('${d.day}', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: sel ? t.colorScheme.onPrimary : t.colorScheme.onSurface, height: 1.2)),
+        ])),
+      ));
+    }));
   }
 }
